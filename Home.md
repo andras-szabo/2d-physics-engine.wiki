@@ -1,6 +1,4 @@
-Sections to add:
-
-* What is this?
+# What is this?
 * Bird's eye view
 * Rigidbodies
 * Integration
