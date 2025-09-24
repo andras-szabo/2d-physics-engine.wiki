@@ -73,8 +73,66 @@ But this is a bit underwhelming, as we have no collision detection yet, so let's
 (Interesting question: what happens if we model gravity such that it's always pointing to the centre of a thing, and we have no collision handling? Let's try that. Kis keretes.)
 
 # Collision detection
+
+There are basically two ways in which we can check if a collision has happened between two rigidbodies in the simulation: discrete, and continuous. In the former, we check the current state of the simulation - as it is in the current frame -, and see where collisions occurred by checking which bodies overlap. This is relatively simple, and the standard way of doing things. However it has the problem of tunnelling.
+
+< tunnelling problem >
+
+One way to fix that is to consider the whole trajectory that the bodies are taking in a simulation step. But this brings in a whole suite of additional problems. One of these is that for this to be truly accurate, we have to consider not only the changing position of the body, but also its changing rotation as it's moving. Another is that truly continuous CD requires resolving collisions in order, because an earlier collision may invalidate a later one.
+
+< problems w continuous CD >
+
+I won't cover continuous CD more in depth, but here are sources. In fact, I also won't cover discrete CD very deeply, because I don't think it's the most interesting part. But: basically we need to know which bodies are overlapping one another. The naive approach is to check every body against every other body; this can be optimized e.g. by doing approximative, quick checks first, eliminating those bodies that for certain cannot overlap, and the doing narrower and narrower phases, which gradually get more and more expensive.
+
+< broad phase -> mid phase -> narrow phase >
+
+There are various algorithms for this; link to details / sources: quad and oct trees, GJK, SAT.
+
+One noteworthy aspect of collision detection is that it has a chance of being highly parallelizable, as we are only reading rigidbodies, not actually modifying them.
+
+At the end of the collision detection phase, we have a list of structs representing collisions, usually: referencing the participating bodies, containing the point of collision, the collision normal, and collision tangent. Then we can go about resolving them.
+
 # Collision resolution with projection + impulses
+
+One way of resolving collisions is to iterate through the list of contacts, apply a corrective impulse to both participating bodies, and - potentially - also apply an immediate positional correction, to never allow bodies actually overlapping, even for a single frame.
+
+To calculate the corrective impulse:
+
+- direction: will go along the collision normal (this way and that).
+- magnitude:
+    = we have the conservation of momentum, that tells us that the impulse is a function of the initial velocities (masses won't change).
+    = specifically, the difference in initial velocities _along the collision normal_. 
+        => vRel = vA - vB.
+    = elasticity: bounciness of collision. perfectly elastic collision: post-collision relative velocity along the normal is the complete reverse of the pre-collision velocity.
+        => v'Rel = -e * vRel
+
+    => on the other hand, we also know that: Jn = ma * v1a - ma * v0a, and -Jn = mb * v1b - mb * v0b
+    => v1a = v0a + J / ma, and v1b = v0b - J / mb
+    => so then, v'RelN = (v1a - v1b), and so
+    => v'RelN = (v0a - v0b) + (J/ma + J/mb),
+    => v'RelN = vRelN + (JN/ma + JN/mb)
+      ====> and now we consider elasticity:
+                 => v'RelN = -e * vRelN ====>
+                    -e * vRelN = vRelN + (JN / ma + JN / mb)
+
+        => then J = -(1 + e) * vRelN / ((1 / ma) + (1 / mb))
+
+   => then, considering angular velocity as well, we get:
+     J = -(1 + e) * vRel.N / (foo.N), where foo is a formula that considers both masses and moments of inertia:
+     foo = ((1 / ma + 1 / mb).n + ((ra x N)/Ia) x ra) + ((rb x n)/Ib) x rb)).n       // Pikuma, "Angular Collision Resolution", video nr. 3.
+
+< show code for this, show different elasticities >
+
+This works well if we're dealing with just 2 objects involved in the collision, but if we try to apply it to a bunch of bodies together, it tends to yield jitter.
+
+< jitter >
+
+Impulses are still the way to go - in general -, but in popular physics engines, the positional correction is not applied exactly like this; and in fact, handling collisions is handled as one of the many specific cases of resolving constraints.
+
 # Constraints (introduction via ground constraint)
+
+
+
 # Baumgarte stabilization
 # Generalized velocity-based constraints; the Jacobian
 # Collision handling with constraints
