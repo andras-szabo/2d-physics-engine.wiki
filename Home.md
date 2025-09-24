@@ -169,6 +169,33 @@ There are calculations to find an ideal beta, but I won't go into that.
 The ground constraint is a simple example of velocity-based constraints.
 
 # Generalized velocity-based constraints; the Jacobian
+
+Steps for defining a generic velocity-based constraint can be summed up like this:
+* state the problem in the position domain,
+* move it into the velocity domain by taking the first time derivative of the positional constraint,
+* consider Baumgarte stabilization to account for positional error.
+
+For reasons that will become apparent a bit later, it's convenient to formulate velocity based constraints in the following manner:
+C = Jv + b,
+
+so, the constraint function in the velocity domain is given by the velocities of the bodies involved, multiplied by some factor, and augmented by the Baumgarte stabilization. Or, to break it down a bit further, and in reverse order:
+
+* b is the Baumgarte stabilization term,
+* v is a vector which contains velocities of the bodies involved, usually broken down such that each element in the vector represents a particular component of velocity: e.g. [v1x v1y w1, v2x, v2y, w2].
+* J is a matrix that contains factors that describe how specific velocity components contribute to the constraint function. It's J for "Jacobian" (Wikipedia link). The generic definition is that given a function with multiple inputs, the Jacobian matrix describes how the output changes, in response to specific changes in the inputs.
+
+In other words: J defines a constraint, in terms of the velocities of the bodies involved. For different constraints, J is going to contain different values.
+
+In case of the ground constraint above - assuming a horizontal ground level at y == 0 -, the Jacobian can be simply written as [0, 1, 0], in other words: the horizontal and angular velocity components of the body do not contribute to the constraint function; rather, it is fully defined by the vertical velocity.
+
+< doing the Jv part: [0 1 0] * [vx vy w] ===> vy >
+
+One important thing to realize about the Jacobian is that it is - d'uh - a matrix; meaning that it can have multiple rows, describing multiple constraints at the same time; which is useful, because this means that it provides us with a way to solve multiple constraints at the same time, i.e. to find velocities for bodies that satisfy multiple constraints at the same time.
+
+For reasons that I tried and genuinely failed to understand, it's worth noting that rows of the Jacobian can also be thought of as vectors that provide you with the direction of the impulse that is to be applied to make sure that constraints are not violated.
+
+
+
 # Collision handling with constraints
 # Elasticity (restitution)
 # Handling multiple collisions
