@@ -164,6 +164,10 @@ Expressed with symbols, this means that C' = v + b, where b = beta * C / DeltaT,
 
 There are calculations to find an ideal beta, but I won't go into that.
 
+< video w/ fix >
+
+The ground constraint is a simple example of velocity-based constraints.
+
 # Generalized velocity-based constraints; the Jacobian
 # Collision handling with constraints
 # Elasticity (restitution)
