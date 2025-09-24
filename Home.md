@@ -123,7 +123,7 @@ To calculate the corrective impulse:
 
 < show code for this, show different elasticities >
 
-This works well if we're dealing with just 2 objects involved in the collision, but if we try to apply it to a bunch of bodies together, it tends to yield jitter.
+This works well if we're dealing with just 2 objects involved in the collision, but if we try to apply it to a bunch of bodies together, it tends to yield jitter. (You solve one collision, great; but now you've broken another one.)
 
 < jitter >
 
@@ -131,9 +131,39 @@ Impulses are still the way to go - in general -, but in popular physics engines,
 
 # Constraints (introduction via ground constraint)
 
+A constraint is the expression of a rule that limits the ways in which a body can move and/or rotate. Constraints are typically formulated in terms of an "error function:" a function that, given some bodies' current position, velocity, or rotation, yields a value that describes how well the body is violating (or not) the constraint.
 
+It's perhaps easiest to explain using a concrete example: the ground constraint. Previously, we simulated a ball falling towards the ground; now we'd like to define some function that describes how far above the ground a body is. Given this error / constraint function (historically labelled "C"), we can define the constraint as C >= 0; so, as long as the you are actually above the ground, we're cool.
+
+Assuming that the ground level is at 0, and the position of the body is represented by (x, y) coordinates, we can see that C = y.
+
+The error function, and the constraint, is expressed in the position domain. But physics engines typically work with constraints in the velocity domain, from the working assumption that solving problems in the velocity domain yields a smoother resolution than doing it in the position domain. In other words, physics engines typically try not to modify bodies' positions directly - so far as this is possible. Direct positional changes can lead to jitter, and difficulties in trying to satisfy multiple constraints at the same time. Instead, we tend to adjust the rate of change of the position; or: the first derivative of the position; or, yes, the velocity.
+
+So to move into the velocity domain, we can take the first time derivative of the positional constraint.
+
+[Keretes]
+If you also copied your homework from others, you might need this refresher as I did. A derivative describes the rate of change of a function, in response to the changing of some other variable (such as time). The first time derivative of position is velocity - or, intuitively, the thing that velocity describes is exactly how the position changes over time.
+
+As the derivative describes the rate of change, the derivative of constants is 0. So we can see that:
+
+dC = vy.
+
+Satisfying the constraint means C >= 0. So to make sure the constraint is not violated - in the velocity domain - we must set vy to 0.
+
+< video of ball falling into the ground and stopping >
+
+Setting vy to 0 will evidently stop the body from falling, but how does this account for the positional error that we picked up, because the ball having moved into the ground over the time period of one frame?
+
+It does not. But we can take the positional error, and feed it back to the constraint function. This is called the Baumgarte stabilization.
 
 # Baumgarte stabilization
+
+This is a way to account for already accumulated positional errors, when changing a body's velocity to satisfy a constraints. In practice this means applying a slight boost to the velocity change, to make sure that over time, the positional error dissipates.
+
+Expressed with symbols, this means that C' = v + b, where b = beta * C / DeltaT, where beta is (0, 1), and C is the positional error.
+
+There are calculations to find an ideal beta, but I won't go into that.
+
 # Generalized velocity-based constraints; the Jacobian
 # Collision handling with constraints
 # Elasticity (restitution)
