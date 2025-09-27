@@ -45,7 +45,11 @@ We'll stick to semi-implicit Euler because it tends to be good enough. I'm fond 
 
 # Impulses
 
-An impulse as an instantaneous change of velocity (linear or angular). You can think of it as a force (or torque) which just does not care about the mass (or moment of inertia) of the body.
+Impulse is a vector quantity that expresses the application of force over time; but actually, an easier way to think about it is that it is an instantaneous change in MOMENTUM; something that leads to an instantaneous change in velocity, scaled by inverse mass:
+
+J = dv * m, or:
+dv = J / m.
+
 It's a very useful concept, especially when we are simulating interactions between bodies. "Simulating interactions between bodies" typically means that we have discovered a situation where two bodies' relative position is incorrect: for instance, two bodies have penetrated one another; and we now have to repair that situation. In this example, to react to the fact that a collision has happened, to de-penetrate the bodies, and calculate their post-collision velocities.
 Intuitively, it's simple to apply positional corrections: clearly, if we find that a ball has just collided with the ground, we can modify its position directly, in the simulation frame, such that we solve the de-penetration.
 
@@ -194,10 +198,55 @@ One important thing to realize about the Jacobian is that it is - d'uh - a matri
 
 For reasons that I tried and genuinely failed to understand, it's worth noting that rows of the Jacobian can also be thought of as vectors that provide you with the direction of the impulse that is to be applied to make sure that constraints are not violated.
 
-
-
 # Collision handling with constraints
+
+We can resolve collisions by setting up non-penetration constraints for each pair of colliding objects. As we'd like to treat this is a velocity based constraint, the first step is to establish what the Jacobian would look like for this constraint.
+
+< figure >
+
+We have the interpenetrating A and B bodies. To find the Jacobian, we can write the constraint function - which measures the separation of bodies - in the position domain. ((pb - pa).n >= 0) Then we can take its first time derivative, essentially saying: velocity at point A, velocity at point B. From this, we get the Jacobian of [-nx; -ny; -raXn; nx, ny, rbXn].
+
+So now we have Jv + b = 0, so how do we actually solve this?
+
+First, we can express impulse as M(V2 - V1) - why exactly?
+
+, M(V2-V1) = impulse. (where M is the mass matrix, V2 is the post-collision velocity, and V1 the pre-collision velocity)
+Now, for convenience, the impulse is a vector quantity, so it's something with a magnitude and a direction; and so we can write it as: L*lambda, where "L" is the direction, and lambda is a magnitude.
+
+(This has to do with historic reasons, and you can read more about it here.)
+
+The interesting thing is that L, or the direction of the impulse, can actually be represented by the Jacobian - or rather, its transpose. I fully admit I don't understand the exact reasoning why, but I think it has to do with finding what's the most energy efficient way to satisfy a constraint. (In this particular case: the jacobian tells us that the error depends on the components of the velocities of the bodies that are parallel to the collision normal, and so it intuitively seems to make sense that it is in the same direction (parallel to the normal) that we should apply the impulse; because the non-parallel components of the impulse just don't matter. But read more up on this here.)
+
+So, we have:
+
+JV + b = 0, and
+M(V2 - V1) = L * lambda, and
+L = Jt.
+
+... and from this, we can arrive at:
+
+Lambda = (-JV1 + b) / (J M- Jt).
+
+(How exactly? Well:
+First, we express V2 as: V1 + (impulse / M), which is V1 + (Jt*lambda/M).
+Then, the division by mass can also be expressed as multiplication by the inverse mass matrix, and so: V2 = V1 + Jt * lambda * M-.
+Then, plugging this (post-collision) velocity back to JV + b = 0, we get:
+J(V1 + Jt * lambda * M-) + b = 0.
+Nice, let's do the multiplication:
+JV1 + J * Jt * lambda * M- + b = 0                  // then move terms to the right:
+J * Jt * lambda * M- = -JV1 - b                     // then simplify the right
+J * Jt * lambda * M- = -(JV1 + b)                   // then divide such that lambda stays on the left:
+lambda = -(JV1 + b) / (J * M- * Jt)
+
+So once we have lambda, we can apply it in the appropriate directions, and, mira, we have implemented the non-penetration constraint! But at the moment this doesn't account for elasticity:
+
+< video >
+
+
+
 # Elasticity (restitution)
+
+
 # Handling multiple collisions
 # Friction as a constraint; the Jacobian as a matrix
 # Solving a system of equations; the (projected) Gauss-Seidel algorithm
