@@ -208,10 +208,9 @@ We have the interpenetrating A and B bodies. To find the Jacobian, we can write 
 
 So now we have Jv + b = 0, so how do we actually solve this?
 
-First, we can express impulse as M(V2 - V1) - why exactly?
+First, we can express impulse as M(V2 - V1). This should not come as a surprise- this is literally the definition of impulse, as discussed earlier: m * dv = J, and dv = v2 - v1.
 
-, M(V2-V1) = impulse. (where M is the mass matrix, V2 is the post-collision velocity, and V1 the pre-collision velocity)
-Now, for convenience, the impulse is a vector quantity, so it's something with a magnitude and a direction; and so we can write it as: L*lambda, where "L" is the direction, and lambda is a magnitude.
+Now, for convenience, because the impulse is a vector quantity, so it's something with a magnitude and a direction, we can write it as: L*lambda, where "L" is the direction, and lambda is a magnitude.
 
 (This has to do with historic reasons, and you can read more about it here.)
 
@@ -242,10 +241,26 @@ So once we have lambda, we can apply it in the appropriate directions, and, mira
 
 < video >
 
-
+It just makes sure that the bodies are not interpenetrating. How awesome!
 
 # Elasticity (restitution)
 
+There are different ways we can introduce elasticity into this.
+One is to increase the bias term. As we discussed earlier, the role of the bias term is to boost the impulse applied, to make sure that positional errors are corrected over time. A further increase in the bias terms will lead to a larger impulse, and so the bodies will bounce away from one another:
+
+b = (beta / deltaT) * c + e(Dot(vRel, normal));
+
+Where vRel includes both linear and angular velocities; but unbound angular velocities (as they _are_ unbound now) can cause things to go haywire, so careful.
+
+Another way to solve this is to apply elasticity as a separate step in the engine's loop, after the non-penetration constraints are resolved, as an additional impulse; and only in the frame where the collision occurred first, and only if there was a large enough pre-collision velocity (to avoid small jitter), and the restitution is actually > 0.
+
+Basically the idea is:
+
+if the desired post-impact speed along the normal is: Vn_target = -e * vi, where vi = incoming relative velocity, then
+
+impulse = -normalMass * (vn - vn_target), and so ==> impulse = -normalMass * (vn + e * vi), where normalMass = 1 / (ma + mb + iArnA^2 + iBrnB^2).
+
+< video of this as well >
 
 # Handling multiple collisions
 # Friction as a constraint; the Jacobian as a matrix
