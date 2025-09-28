@@ -121,6 +121,8 @@ To calculate the corrective impulse:
 
         => then J = -(1 + e) * vRelN / ((1 / ma) + (1 / mb))
 
+< show code for this, show different elasticities >
+
 # Angular impulse, and friction
 
 The method described above doesn't take angular velocity into consideration, that's not correct. To do that, we have to have a way to find the velocity of a given point on the body; and to apply impulses in such a way that they account for changes in angular velocity too.
@@ -150,12 +152,17 @@ And so, v'Total = (v - J/m) + (w - (r x J)/I) x r
 
 so from this through some clever maths (read more here), we can arrive at:
 
-
    => then, considering angular velocity as well, we get:
      J = -(1 + e) * vRel.N / (foo.N), where foo is a formula that considers both masses and moments of inertia:
      foo = ((1 / ma + 1 / mb).n + ((ra x N)/Ia) x ra) + ((rb x n)/Ib) x rb)).n       // Pikuma, "Angular Collision Resolution", video nr. 3.
 
-< show code for this, show different elasticities >
+In a world full of circle shapes, it's hard to appreciate the effect of angular impulses along the collision normal. That's because in circle v circle collisions, the collision normal will always point to the centre of the colliding bodies. This means that the collision normal will always be parallel to the vector that's pointing from the centre of the object to the point of contact; which means that the cross product is expected to yield 0 => in other words, there will be no contribution to angular velocity. It's as if there was no friction between the colliding bodies.
+
+One often used way to fix this is to implement friction as an impulse along the collision tangent vector. The calculation of the impulse is conceptually the same as that of the impulse along the normal: it is calculated using the relative velocity of bodies (along the collision tangent vector), and their masses and moments of inertia. One extra factor, though is that the resulting impulse is multiplied by some factor that's supposed to represent the friction coefficient of the bodies involved.
+
+This is a bit of a simplification to how friction is supposed to work in real life; i.e. there's no distinction between static and dynamic friction. But it seems to work well enough.
+
+<code for this>
 
 This works well if we're dealing with just 2 objects involved in the collision, but if we try to apply it to a bunch of bodies together, it tends to yield jitter. (You solve one collision, great; but now you've broken another one.)
 
