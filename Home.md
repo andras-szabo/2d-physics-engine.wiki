@@ -121,6 +121,36 @@ To calculate the corrective impulse:
 
         => then J = -(1 + e) * vRelN / ((1 / ma) + (1 / mb))
 
+# Angular impulse, and friction
+
+The method described above doesn't take angular velocity into consideration, that's not correct. To do that, we have to have a way to find the velocity of a given point on the body; and to apply impulses in such a way that they account for changes in angular velocity too.
+
+Velocity at point on body: linear velocity (of the body itself), plus velocity of the point on its own.
+
+< figure >
+
+In 2D, we can do it like this. Angular velocity, measured in radians / sec, is conceptualized as a vector that's perpendicular to the 2D plane we're working on, and it has the size w. To translate this into linear velocity at a given point on the body, we can take the cross product of that vector w, and the vector pointing from centre of mass (around which the body is rotating) to the point. So the linear velocity contribution of the body's rotation is going to be a tangent vector:
+
+v = w x r; so the velocity at the point of collision is v = vLinear + (w x r).
+
+And, going back to the idea that impulse yields a change in velocity. Given some impulse J, applied at point p, the change it will lead to is:
+
+(r x J)/I.     So this is equivalent to (J / m), in the linear part.
+
+In other words, opposing the effect of the impulse will be the "rotational mass", or its moment of inertia.
+
+So then:
+va = vLinearA + (w x ra),
+vb = vLinearB + (w x rb)
+
+v' = v - J / ma, similarly:
+w' = w - (r x J) / I
+
+And so, v'Total = (v - J/m) + (w - (r x J)/I) x r
+
+so from this through some clever maths (read more here), we can arrive at:
+
+
    => then, considering angular velocity as well, we get:
      J = -(1 + e) * vRel.N / (foo.N), where foo is a formula that considers both masses and moments of inertia:
      foo = ((1 / ma + 1 / mb).n + ((ra x N)/Ia) x ra) + ((rb x n)/Ib) x rb)).n       // Pikuma, "Angular Collision Resolution", video nr. 3.
