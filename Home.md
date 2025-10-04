@@ -311,6 +311,19 @@ bouncinessImpulse = (vRelTarget - vRelActual) / (a.inverseMass + b.inverseMass +
 < video of this as well >
 
 # Handling multiple collisions
+
+So we can see that there's a bit of jitter with these methods, when there are many collisions, especially if they are ongoing.
+One source of this jitter is that we're solving the things one by one, and solving a later one might break an earlier one.
+One solution can be to take multiple iterations, but in each iteration, do not fully solve, only to some extent. Would that actually help tho? I think it actually might, because in each iteration we calculate new velocities, and velocities play an important role in the calculation of lambda.
+
+So let's try this next:
+- double check the idea.
+- expose iteration count.
+- expose "how quickly to approach the solution?"
+- move box2d bounciness to the end, _after_ c.r; possibly expanding contact, so we can save the initial velocities.
+
+Let's see if it actually improves friction.
+
 # Friction as a constraint; the Jacobian as a matrix
 # Solving a system of equations; the (projected) Gauss-Seidel algorithm
 # Distance constraint
