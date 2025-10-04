@@ -293,9 +293,20 @@ Another way to solve this is to apply elasticity as a separate step in the engin
 
 Basically the idea is:
 
-if the desired post-impact speed along the normal is: Vn_target = -e * vi, where vi = incoming relative velocity, then
+if the desired post-impact speed along the normal is: Vn_target = -e * vi, where vi = incoming relative velocity along the normal.
+To achieve a desired velocity, we must apply an impulse that accounts for the body's mass and moment of inertia. Or, put it another way:
+dv = impulse / m, or
+dv = impulse * m-.
 
-impulse = -normalMass * (vn - vn_target), and so ==> impulse = -normalMass * (vn + e * vi), where normalMass = 1 / (ma + mb + iArnA^2 + iBrnB^2).
+Therefore,
+impulse = dv / m-.
+
+In this case, dv =(vRelTarget - vRelActual).
+vRelTarget = -e *vRelN. It's "negative e", because this step takes place _after_ the collision resolution, where we expect that the colliding bodies now have flipped their velocities along the collision normal.
+
+vRelActual is the new relative velocity along the collision normal. Given all of these things, we can now calculate it all:
+
+bouncinessImpulse = (vRelTarget - vRelActual) / (a.inverseMass + b.inverseMass + a.inverseMomentOfInertia * (raXn^2) + b.inverseMomentOfInertia * (rbXn^2); Note that this is literally the same thing as calculated when applying impulse in the impulse method of collision resolution.
 
 < video of this as well >
 
