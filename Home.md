@@ -272,7 +272,7 @@ Nice, let's do the multiplication:
 JV1 + J * Jt * lambda * M- + b = 0                  // then move terms to the right:
 J * Jt * lambda * M- = -JV1 - b                     // then simplify the right
 J * Jt * lambda * M- = -(JV1 + b)                   // then divide such that lambda stays on the left:
-lambda = -(JV1 + b) / (J * M- * Jt)
+lambda = (-JV1 + b) / (J * M- * Jt)
 
 So once we have lambda, we can apply it in the appropriate directions, and, mira, we have implemented the non-penetration constraint! But at the moment this doesn't account for elasticity:
 
