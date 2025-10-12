@@ -11,7 +11,7 @@ Physics simulations tend to use a fixed time step, to guarantee consistency and 
 
 Bodies tend to be represented as objects with various properties, such as: **position**, **linear velocity**, **mass**, **angular velocity**, **moment of inertia**, and possibly the **sum of forces and torques** that act on the body in a given simulation step.
 
-**Position **and **linear velocity** are probably self-explanatory. One thing to note is that both of these are vectors.
+**Position** and **linear velocity** are probably self-explanatory. One thing to note is that both of these are vectors.
 
 **Mass** is the property of the object that represents how difficult it is to change the object's linear velocity. (Expressed as [Newton's second law of motion](https://en.wikipedia.org/wiki/Newton's_laws_of_motion): at a given moment of time, the net force acting on a body equals its acceleration, multiplied by its mass. In other words: f = ma, therefore a = f / m.) Often, physics engines do not store the mass itself as a property, but the inverse of the mass (1 / m), for two reasons.
 
