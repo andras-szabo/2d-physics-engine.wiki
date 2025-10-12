@@ -45,17 +45,26 @@ In **explicit Euler** integration, we first update bodies' current position and 
 
 In **Verlet integration**, instead of keeping track of a bodies' velocity as a separate, independent value, in each step, we try to calculate velocities from the bodies' previously travelled distance. (If we know where the body is at the moment, and we also know where it had been in the step before, and we also know the time the previous step took, then we can calculate the effective velocity of the body.) This integration method may prove more stable than Euler integrations; it makes enforcing positional constraints easier; and, in theory, it gives you the option to integrate "backwards in time", which is not something you can do with Euler integration. So on paper, it's at least as good as Euler, and in some use cases arguably even better. But so far as I can tell, it's not used often; I think because physics engines often use velocity-based approaches to resolve collisions and to apply constraints to bodies. This makes using Verlet integration in these scenarios trickier.
 
-There are various other integration methods as well, which differ in their accuracy and stability (e.g. [Runge-Kutta methods](https://en.wikipedia.org/wiki/Runge–Kutta_methods), [leapfrog integration](https://en.wikipedia.org/wiki/Leapfrog_integration). But semi-implicit Euler tends to work well enough.
+**[Leapfrog integration](https://en.wikipedia.org/wiki/Leapfrog_integration)** refers to the idea that we update velocities and positions in an interlaced manner, at different points in time. It tends to produce more stable results than other integration methods.
 
-# Impulses
+In the accompanying project, check out PhdTestScene_Integration for an illustration of the differences between some integration methods.
 
-Impulse is a vector quantity that expresses the application of force over time; but actually, an easier way to think about it is that it is an instantaneous change in MOMENTUM; something that leads to an instantaneous change in velocity, scaled by inverse mass:
+# Momentum and impulse
+
+**[Momentum](https://en.wikipedia.org/wiki/Momentum)** is a property of a body that at once describes its velocity and its mass; sometimes referred to as "mass in motion", and it is calculated by multiplying these to values together. It is officially denoted by "p", and so by definition:
+
+p = m * v
+
+Given the velocity part, we can see that this is a vector quantity. Momentum is useful concept - it will provide the key to solving some problems related to constraints later. It is also a concept that provides a way to understand impulses.
+
+**Impulse** is a vector quantity that expresses the application of force over time - but an easier way to think about it is that it represents **an instantaneous change in momentum**. Impulses, scaled by a body's inverse mass, lead to an instantaneous change in velocity. They are often represented by the letter "j"; and thus:
 
 J = dv * m, or:
 dv = J / m.
 
 It's a very useful concept, especially when we are simulating interactions between bodies. "Simulating interactions between bodies" typically means that we have discovered a situation where two bodies' relative position is incorrect: for instance, two bodies have penetrated one another; and we now have to repair that situation. In this example, to react to the fact that a collision has happened, to de-penetrate the bodies, and calculate their post-collision velocities.
-Intuitively, it's simple to apply positional corrections: clearly, if we find that a ball has just collided with the ground, we can modify its position directly, in the simulation frame, such that we solve the de-penetration.
+
+Intuitively, it's simple to apply positional corrections: clearly, if we find that a ball has just collided with the ground, we can modify its position directly, in the simulation frame, such that we solve the de-penetration. Essentially, we move the body to where we expect it to be, given its rigidness.
 
 < projection method to solve a penetration by positional correction >
 
@@ -63,22 +72,21 @@ But positional corrections like this often feel unnatural, and lead to a jitter.
 
 # Gravity
 
-We can apply the first force to our rigidbodies! This is going to be gravity.
-So far as first forces go, this is atypical, but it's also very easy to implement.
-Since Newton, we know that all objects attract one another, with a force that's proportional to their masses, and inversely proportional to the square of their distance.
+To start exploring the application and integration of forces, we can turn to gravity first. There's probably no physics engine that doesn't include the simulation of gravity, and not only because simulating gravity is one of simplest things in an engine. But gravity is also atypical (in fact, this is why its simulation is so easy).
 
+Since Newton, we know that all objects attract one another, with a force that's proportional to their masses, and inversely proportional to the square of their distance - this is the force we tend to experience as gravity.
+
+f = g * m1m2 / d^2
 < gravitational force equation >
 
-But when it comes to integrating this force, to calculate the acceleration, we have to divide by the mass: a = f/m. So the masses cancel themselves out, and we are left with constant acceleration due to gravity, regardless of the object's mass. O/c we have to consider air resistance, and that muddles things up, but that's not gravity's problem (or contribution).
+But when it comes to integrating this force, to calculate the acceleration, we have to divide by the mass: a = f/m. So the masses cancel themselves out, and we are left with constant acceleration due to gravity, regardless of the object's mass. Of course for accurate simulations, we also have to consider air resistance, and that muddles things up, but that's not gravity's problem (or contribution).
 (See the famous experiments with a hammer and a feather on the surface of the moon.)
 
 The bottom line is that we can just apply some constant acceleration along some vector... aaand we have gravity!
-< code> and
-< gif >.
+
+<img width="700" height="449" alt="screenshot_gravity" src="https://github.com/user-attachments/assets/5d3c76ff-7a5b-4429-a690-532756e36c66" />
 
 But this is a bit underwhelming, as we have no collision detection yet, so let's move on to that.
-
-(Interesting question: what happens if we model gravity such that it's always pointing to the centre of a thing, and we have no collision handling? Let's try that. Kis keretes.)
 
 # Collision detection
 
