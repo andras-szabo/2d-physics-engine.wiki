@@ -25,7 +25,7 @@ So at the heart of the physics body simulation, we can have a struct representin
 
 <img width="587" height="434" alt="rigidbody" src="https://github.com/user-attachments/assets/aacb2b74-141b-4f7b-8ad0-51753dbe90c4" />
 
-(Of course the information above can only represent bodies in abstraction, without an actual shape and dimensions.)
+Of course the information above can only represent bodies in abstraction, without an actual shape and dimensions. Really the main purpose of the code above is to just illustrate some core idea; and, via the screenshot, to break up the monotony of this text. So it goes.
 
 # Integration
 
@@ -36,16 +36,16 @@ So we can now refine the bird's eye view model of the main loop:
         - apply linear and angular velocities, to and modify bodies' position and rotation.
 
 The fancy name for doing this "integration"; as in, we're dividing the continuous motion of object into discrete chunks, and integrate the motion within these chunks to simulate said continuous movement.
-There are different ways of integration, and the choice between them matters.
-Explicit Euler: first, update current position / rotation with previous linear / angular velocity, then update linear / angular velocity.
-Semi-implicit Euler: first, update velocities, then update position / rotation.
-Verlet: instead of keeping track of velocity as a separate value, each step calculate previous velocity from the position.
-Midpoint: 
-Runge-Kutta4:
-There are others.
-< gifs to show >
 
-We'll stick to semi-implicit Euler because it tends to be good enough. I'm fond of Verlet, and in some cases it produces better results than Euler, but it gets a bit tricky when we get to impulses.
+There are different ways of integration, and the choice between them matters.
+
+In **explicit Euler** integration, we first update bodies' current position and rotation with the previous linear and angular velocity, and **then** we calculate the new linear and angular velocities. This type of integration is not used often, probably because it's not very accurate, and using it tends to lead to the system gaining energy over time.
+
+**Semi-implicit Euler** integration swaps the order of calculations. In it, we _first_ update bodies' velocities, and _then_ we use the updated velocities to calculate the bodies' new position and rotation. So far as I can tell, this is by far the most popular integration method used in games. Using this update, we tend to lose energy over time; and we also lose accuracy - but for games, this tends to provide good enough results.
+
+In **Verlet integration**, instead of keeping track of a bodies' velocity as a separate, independent value, in each step, we try to calculate velocities from the bodies' previously travelled distance. (If we know where the body is at the moment, and we also know where it had been in the step before, and we also know the time the previous step took, then we can calculate the effective velocity of the body.) This integration method may prove more stable than Euler integrations; it makes enforcing positional constraints easier; and, in theory, it gives you the option to integrate "backwards in time", which is not something you can do with Euler integration. So on paper, it's at least as good as Euler, and in some use cases arguably even better. But so far as I can tell, it's not used often; I think because physics engines often use velocity-based approaches to resolve collisions and to apply constraints to bodies. This makes using Verlet integration in these scenarios trickier.
+
+There are various other integration methods as well, which differ in their accuracy and stability (e.g. [Runge-Kutta methods](https://en.wikipedia.org/wiki/Runge–Kutta_methods), [leapfrog integration](https://en.wikipedia.org/wiki/Leapfrog_integration). But semi-implicit Euler tends to work well enough.
 
 # Impulses
 
