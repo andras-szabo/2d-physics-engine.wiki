@@ -90,29 +90,87 @@ But this is a bit underwhelming, as we have no collision detection yet, so let's
 
 # Collision detection
 
-There are basically two ways in which we can check if a collision has happened between two rigidbodies in the simulation: discrete, and continuous. In the former, we check the current state of the simulation - as it is in the current frame -, and see where collisions occurred by checking which bodies overlap. This is relatively simple, and the standard way of doing things. However it has the problem of tunnelling.
+There are basically two ways in which we can check if a collision has happened between two rigidbodies in the simulation: discrete, and continuous. In the former, we check the current state of the simulation - as it is in the current frame -, and see where collisions occurred by checking which bodies overlap. This is relatively simple, and the standard way of doing things. However it has the problem of tunnelling. Because the simulation is broken down into discrete steps, bodies teleport from one position to the other, and if they are moving fast enough, there's a chance they can "tunnel" through thin objects, such as walls.
 
 < tunnelling problem >
 
-One way to fix that is to consider the whole trajectory that the bodies are taking in a simulation step. But this brings in a whole suite of additional problems. One of these is that for this to be truly accurate, we have to consider not only the changing position of the body, but also its changing rotation as it's moving. Another is that truly continuous CD requires resolving collisions in order, because an earlier collision may invalidate a later one.
+One way to fix that is continuous collision detection, where consider the whole trajectory that the bodies are taking in a simulation step. Unfortunately this brings with itself a whole suite of additional problems. One of these is that for this to be truly accurate, we have to consider not only the changing position of the body, but also its changing rotation as it's moving. Another is that truly continuous collision detection requires resolving collisions in order, because an earlier collision may invalidate a later one.
 
 < problems w continuous CD >
 
-I won't cover continuous CD more in depth, but here are sources. In fact, I also won't cover discrete CD very deeply, because I don't think it's the most interesting part. But: basically we need to know which bodies are overlapping one another. The naive approach is to check every body against every other body; this can be optimized e.g. by doing approximative, quick checks first, eliminating those bodies that for certain cannot overlap, and the doing narrower and narrower phases, which gradually get more and more expensive.
+I won't cover continuous collision detection more in depth here. In fact, I also won't cover discrete collision detection very deeply, because I don't think it's the most interesting part. But: basically we need to know which bodies are overlapping one another. The naive approach is to check every body against every other body; this can be optimized e.g. by doing approximative, quick checks first, eliminating those bodies that for certain cannot overlap, and the doing narrower and narrower phases, which gradually get more and more expensive.
 
 < broad phase -> mid phase -> narrow phase >
 
-There are various algorithms for this; link to details / sources: quad and oct trees, GJK, SAT.
+The discussion of various (collision detection methods)[https://en.wikipedia.org/wiki/Collision_detection] could (and actually does) fill an army of entire textbooks. In the PhD project, I wanted to focus on constraint resolution, so I skipped implementing any kind of broadphase test; and for box-vs-box collisions, I used the "Separting Axis Theorem" algorithm. (Put simply: project each point of both potentially colliding polygon into various axes, which are defined by the polygons' edge normals. If there is such a projection that the projected points don't overlap, then the two polygons are not overlapping, either. (Assuming that both polygons are convex, i.e. "you can't hide in them".))
 
 One noteworthy aspect of collision detection is that it has a chance of being highly parallelizable, as we are only reading rigidbodies, not actually modifying them.
 
-At the end of the collision detection phase, we have a list of structs representing collisions, usually: referencing the participating bodies, containing the point of collision, the collision normal, and collision tangent. Then we can go about resolving them.
+In any case- at the end of the collision detection phase, we have a list of structs representing collisions, usually: referencing the participating bodies, containing the point of collision, the collision normal, and collision tangent. Then we can go about resolving them.
 
 # Collision resolution with projection + impulses
 
-One way of resolving collisions is to iterate through the list of contacts, apply a corrective impulse to both participating bodies, and - potentially - also apply an immediate positional correction, to never allow bodies actually overlapping, even for a single frame.
+One way of resolving collisions is to iterate through them, apply a corrective impulse (see!, impulse!, I told you it was going to be useful) to both participating bodies, and - potentially - also apply an immediate positional correction, to never allow bodies actually overlapping, even for a single frame.
 
-To calculate the corrective impulse:
+(In the following discussion, "collisions" are represented by "contact" structs. I think "contact" is a better term, because "collision" seems to refer to something that happens at a specific point in time, whereas "contact" is something that can be maintained over time. Or in other words, "contact" is a result of a "collision". In any case, these terms are used almost interchangeably in the discussion below.)
+
+Well then, how to calculate the corrective impulse?
+
+As stated earlier, "impulse" is a vector quantity, one that represents a change in momentum. As such, it has both a direction and a magnitude. The direction of the impulse is yielded by the collision's normal vector. The collision normal vector, in turn, is a unit vector that is perpendicular to the surface (edge) that was collided with.
+
+For convenience and consistency, physics engines often conceptualize the normal vector such that, with bodies "a" and "b" colliding, it always points from "a" to "b". This means, intuitively, that the collision is resolved by applying an impulse to body "a" that has the _inverse_ direction, and to body "b" that has the same direction as the collision normal.
+
+So far as the collision-resolving impulse's magnitude is concerned, the thing that will help to figure it out is the principle of conservation of momentum. What this means is that if we have perfectly elastic collisions, then the total momentum of a system is not going to change in the course of a collision. No energy will be lost (or converted to something else like heat). Since momentum is the product of mass and velocity; and since masses are not expected to change in the collision, it follows that the participating bodies velocities have to change (which is just what we'd expect); but also, that the impulse to resolve collisions is the function of the bodies initial velocities - or rather, their initial velocities **along the collision normal**.
+
+This is also something that intuitively seems to be easy to see: the larger the initial momentum of the two participating bodies, the larger the reaction we expect.
+
+In any case, we can start by calculating the participating bodies' relative velocity:
+
+vRel = vA0 - vB0,
+
+where vA0 and vB0 represent the velocities of the bodies before the collision occurred; and, in line with the conservation of momentum described above, we expect the bodies to have some vA1 and vB1 velocities after the collision, such that:
+
+Ja = ma * vA1 - ma * vA0, and
+Jb = mb * vB1 - mb * vB0,
+
+where Ja represents the impulse (= change in momentum) for the body A, and Jb represents the impulse for the body B. We know that the the magnitude of these impulses is the same (Newton's 3rd law of motion!), and we also know their directions: the impulse applied to body A has the inverse direction of the collision normal, whereas the impulse applied to body B has the same direction as the collision normal. For the purposes of this step, this means that we can express Jb in terms of Ja (Jb = -Ja).
+
+So we can express post collision-velocities like so:
+
+vA1 = vA0 + (Ja / ma), and
+vB1 = vB0 + (-Ja / mb).
+
+Subtracting these from one another yields:
+
+(vA1 - vB1) = (vA0 - vB0) + (Ja / ma + Ja / mb).
+
+Extracting "Ja":
+
+(vA1 - vB1) = (vA0 - vB0) + Ja (1 / ma + 1 / mb), which means that
+Ja = (vA1 - vB1) - (vA0 - vB0) / (1 / ma + 1 / mb), or:
+Ja = (vRel1 - vRel0) / (1 / ma + 1 / mb).
+
+This is looking promising, especially considering the fact that we can express vRel1 in terms of vRel0, in a way that it also considers the elasticity of collisions. Specifically, in a perfectly elastic collision, we would expect that
+
+vRel1 = -vRel0,
+
+i.e. post-collision velocities are completely reversed. (Silly example: say we have a stationary wall, and a ball approaching it at the velocity of (0, -10) units / second. After a perfectly elastic collision, we would expect the ball's post-collision velocity to be (0, 10) units / second.) Physics engines usually account for the less-than-perfect elasticity of collisions by applying a factor "e" (=elasticity) to the post-collision velocity. Elasticity tends to be between 0 (perfectly inelastic collisions) and 1:
+
+vRel1 = -vRel0 * e.
+
+Thus, substituting this in the previous equation, we get:
+
+Ja = -vRel0 * e - vRel0 / (1 / ma + 1 / mb), or, more simply:
+Ja = vRel0(-e - 1) / (1 / ma + 1 / mb), or
+Ja = -vRel0(e + 1) / (1 / ma + 1 / mb), or
+Ja = -(1 + e) * vRel0 / (1 / ma + 1 / mb).
+
+And in this equation, we already know everything, so we can simply solve for J.
+
+At the moment, we are not accounting for angular velocities, but this is a good start; and we can start observing the effect of different elasticities.
+
+< T B C >
+
 
 - direction: will go along the collision normal (this way and that).
 - magnitude:
@@ -130,7 +188,6 @@ To calculate the corrective impulse:
       ====> and now we consider elasticity:
                  => v'RelN = -e * vRelN ====>
                     -e * vRelN = vRelN + (JN / ma + JN / mb)
-
         => then J = -(1 + e) * vRelN / ((1 / ma) + (1 / mb))
 
 < show code for this, show different elasticities >
@@ -339,3 +396,8 @@ Let's see if it actually improves friction.
 # Friction as a constraint; the Jacobian as a matrix
 # Solving a system of equations; the (projected) Gauss-Seidel algorithm
 # Distance constraint
+
+
+// Sources
+
+Pikuma - course on 2D Physics Engine Programming: https://pikuma.com/courses/game-physics-engine-programming
