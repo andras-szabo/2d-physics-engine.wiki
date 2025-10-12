@@ -19,10 +19,26 @@ One is that we most often need to divide by the mass, but it's cheaper to do mul
 
 **Angular velocity** is, in 2D, a scalar, often in radians / second, which represents how quickly the body is spinning around its [centre of mass](https://en.wikipedia.org/wiki/Center_of_mass). (What's a centre of mass, you ask? It's the point that represents the "mean position", given the distribution of weight, within an object.)
 
-**Moment of inertia (I)** is the property of the object that resists angular (rotational motion). Similar to mass: the larger the moment of inertia, the more difficult it is to change the angular velocity of a body. ([torque = moment of inertia * angular acceleration](https://en.wikipedia.org/wiki/Moment_of_inertia))
+**Moment of inertia (I)** is the property of the object that resists angular (rotational motion). Similar to mass: the larger the moment of inertia, the more difficult it is to change the angular velocity of a body. ([torque = moment of inertia * angular acceleration](https://en.wikipedia.org/wiki/Moment_of_inertia)) Similar to mass, physics engines often store the inverse of moment of inertia, as this makes the repeated execution of certain operations somewhat faster.
 
-So with this, we have our rigidbody struct.
-< code of rigidbody struct, yeah >
+So at the heart of the physics body simulation, we can have a struct representing a body, such as:
+
+`public struct Rigidbody`
+`{`
+    `public Vector2 position;`
+    `public Vector2 linearVelocity;`
+
+    `public float rotation;`
+    `public float angularVelocity;`
+
+    `public Vector2 forces;`
+    `public float torque;`
+
+    `public readonly float inverseMass;`
+    `public readonly float inverseMomentOfInertia;`
+
+    `public bool IsStatic => inverseMass <= 0f;`
+`}`
 
 # Integration
 
