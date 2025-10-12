@@ -154,7 +154,7 @@ This is looking promising, especially considering the fact that we can express v
 
 vRel1 = -vRel0,
 
-i.e. post-collision velocities are completely reversed. (Silly example: say we have a stationary wall, and a ball approaching it at the velocity of (0, -10) units / second. After a perfectly elastic collision, we would expect the ball's post-collision velocity to be (0, 10) units / second.) Physics engines usually account for the less-than-perfect elasticity of collisions by applying a factor "e" (=elasticity) to the post-collision velocity. Elasticity tends to be between 0 (perfectly inelastic collisions) and 1:
+i.e. post-collision velocities are completely reversed. (Silly example: say we have a stationary wall, and a ball approaching it at the velocity of (0, -10) units / second. After a perfectly elastic collision, we would expect the ball's post-collision velocity to be (0, 10) units / second.) Physics engines usually account for the less-than-perfect elasticity of collisions by applying a factor "e" (=elasticity) to the post-collision velocity. Elasticity tends to be between 0 (perfectly inelastic collisions) and 1. It's expected to represent the combined elasticity of "a" and "b", most often the smaller of the two values is used. (e = min(eA, eB))
 
 vRel1 = -vRel0 * e.
 
