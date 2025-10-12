@@ -23,22 +23,9 @@ One is that we most often need to divide by the mass, but it's cheaper to do mul
 
 So at the heart of the physics body simulation, we can have a struct representing a body, such as:
 
-`public struct Rigidbody
-{
-    public Vector2 position;
-    public Vector2 linearVelocity;
+<img width="587" height="434" alt="rigidbody" src="https://github.com/user-attachments/assets/aacb2b74-141b-4f7b-8ad0-51753dbe90c4" />
 
-    public float rotation;
-    public float angularVelocity;
-
-    public Vector2 forces;
-    public float torque;
-
-    public readonly float inverseMass;
-    public readonly float inverseMomentOfInertia;
-
-    public bool IsStatic => inverseMass <= 0f;
-}`
+(Of course the information above can only represent bodies in abstraction, without an actual shape and dimensions.)
 
 # Integration
 
