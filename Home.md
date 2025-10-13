@@ -196,7 +196,7 @@ At the moment, we are not accounting for angular velocities, but this is a good 
 
 The method described above doesn't take angular velocity into consideration, that's not correct. To do that, we have to have a way to find the velocity of a given point on the body; and to apply impulses in such a way that they account for changes in angular velocity too.
 
-Velocity at point on body: linear velocity (of the body itself), plus velocity of the point on its own.
+Velocity at point on body: linear velocity (of the body itself), plus velocity of the point on its own, relative to the body's centre of mass.
 
 < figure >
 
@@ -221,7 +221,6 @@ And so, v'Total = (v - J/m) + (w - (r x J)/I) x r
 
 so from this through some clever maths (read more here), we can arrive at:
 
-   => then, considering angular velocity as well, we get:
      J = -(1 + e) * vRel.N / (foo.N), where foo is a formula that considers both masses and moments of inertia:
      foo = ((1 / ma + 1 / mb).n + ((ra x N)/Ia) x ra) + ((rb x n)/Ib) x rb)).n       // Pikuma, "Angular Collision Resolution", video nr. 3.
 
@@ -385,18 +384,90 @@ So we can see that there's a bit of jitter with these methods, when there are ma
 One source of this jitter is that we're solving the things one by one, and solving a later one might break an earlier one.
 One solution can be to take multiple iterations, but in each iteration, do not fully solve, only to some extent. Would that actually help tho? I think it actually might, because in each iteration we calculate new velocities, and velocities play an important role in the calculation of lambda.
 
-So let's try this next:
-- double check the idea.
-- expose iteration count.
-- expose "how quickly to approach the solution?"
-- move box2d bounciness to the end, _after_ c.r; possibly expanding contact, so we can save the initial velocities.
-
 Let's see if it actually improves friction.
 
 # Friction as a constraint; the Jacobian as a matrix
+
+-We can solve multiple constraints at the same time.
+-To solve all of them would be prohibitively expensive, but maybe for 2, it makes sense.
+-Such as: non-penetration + collision; several joint constraints on the same body.
+-However: note that e.g. box2d doesn't do this; instead of GS, it applies sequential impulses for all, I think as a performance thing.
+-But let's take a look anyway, because it explains how we can combine and solve constraints at the same time.
+
+-So previously the jacobian was a vector, describing how velocities of the bodies involved affect the constraint function.
+-To have the jacobian describe multiple constraints, turn it into a matrix, adding additional rows!, each row expressing the same property, with respect to a different constraint (again: how the constraint function changes, in response to change in velocity).
+-I find it helpful to think about it like this: the jacobian is just a description of the constraints; intuitively, since all constraints are defined as a combination of velocities with "some factors", collecting them into a matrix is just a neat way to describe all of them in one go.
+
+-OK, so we have a jacobian that's actually a matrix. What to do with that?
+-We can think about it like this. For each constraint, we're looking for an impulse to make sure that that constraint is not violated. Each impulse is a combination of a direction and a magnitude. The direction is just the transpose of the (appropriate row of the) jacobian; you can think about this as the "constraint axis", the axis along which the constraint is expressed. The magnitude, what we referred to before as "lambda", is provided by solving some equation that considers the bodies relative velocities, masses, and moments of inertia.
+-The key insight is that lambda _can be a vector_ as well, not just a scalar. In fact, you can think of it as a column vector, with as many elements as there are rows in the jacobian matrix. So then, combining rows of the jacobian with rows of the lambda yields the impulse to apply.
+
+< illustration >
+
+OK, but how do we actually solve this?
+If we look at the equation:
+lambda = (-Jv + b)/(J M- Jt), let's look at the terms:
+
+lambda is a vector; J is a matrix; v is a vector, M- is a matrix, and Jt is also a matrix, how does this make sense?
+
+Well, if we re-arrange the equation, we can also write it as:
+(J M- Jt) * lambda = (-Jv + b)
+
+...which can be understood as: given some matrix "A" (in this case: J * M- * Jt), and a vector "b" (in this case: -Jv + b), we're looking for some vector "x", such that A * x = b. So: with what vector x do we have to multiply A, such that it yields b?
+
+This is fortunate, because there are actually numerical methods to solve this kind of systems of equations.
+
 # Solving a system of equations; the (projected) Gauss-Seidel algorithm
+
+This is one such method, to solve problems whereby A * x = b, and we know "A" and "b", but not "x".
+This is an iterative method, which is built around the idea of: let's make educated guesses, and keep refining them, until some solution emerges. The way it works is this.
+-Say we have a bunch of linear equations, such as:
+3x + 2y = 8
+x + 4y = 11    or something.
+-Let's say we represent the coefficient of x and y as a matrix, where each row corresponds to one equation:
+[3 2]
+[1 4]
+                                                                         [ 8  ]
+And let's represent the results of the equations as a vector as well:    [ 11 ]
+                             [ x ]
+So now if we have a vector   [ y ],
+
+we can see that we can write the same system of equations as A * x = b.
+-What the Gauss-Seidel method does is this:
+    - let's start with a guess at each of the unknowns; if we have no better idea, then let's assume that each is 0.
+    - then, solve each equation for 1 variable, using the most recent values of the other variables.
+    - repeat until values converge.
+
+So, in the above example:
+-- start with x = 0, y = 0.
+First iteration:
+-- from equation 1: x = (8 - 2 * 0) / 3 = 2.67
+-- from equation 2: y = (11 - 2.67) / 4 = 2.08
+
+Second iteration:
+-- from equation 1: x = (8 - 2.208) / 3 = 1.28
+-- from equation 2: y = (11 - 1.28) / 4 = 2.43
+
+Third iteration:
+-- from equation 1: x = (8 - 2.43) / 3 = 1.05
+-- from equation 2: y = (11 - 1.05) / 4 = 2.49
+
+And thus the solution converges towards x = 1, and y = 2.5 (the exact solution).
+The solution doesn't always converge; but in the particular case of physics engines, the inputs tend to be such that it does. This is start to get into territories at maths that are definitely above me.
+
+The bottom line is that with this method, we have a way to calculate (or "calculate", if you consider this guesswork) a set of lambdas, which, when applied together, yield an impulse that satisfies all the constraints.
+
+This is the important bit: these impulses are calculated _together_, instead of in isolation to one another. In other words, when doing this, we are looking for a solution that will consider all relevant constraints at the same time.
+
+Armed with this knowledge, we can now solve non-penetration and friction together.
+
+Note that when using the Baumgarte stabilization term, it's important that this should only affect the non-penetration constraint, not the friction, otherwise friction will try to overcompensate and you'll get weird behaviour where bouncing balls will jump left and right, seemingly for no reason.
+
+< video or something >
+
 # Distance constraint
 
+T B C
 
 // Sources
 
