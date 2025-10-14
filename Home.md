@@ -329,7 +329,7 @@ L = Jt.
 
 ... and from this, we can arrive at:
 
-Lambda = (-JV1 + b) / (J M- Jt).
+Lambda = -(JV1 + b) / (J M- Jt).
 
 (How exactly? Well:
 First, we express V2 as: V1 + (impulse / M), which is V1 + (Jt*lambda/M).
@@ -340,7 +340,7 @@ Nice, let's do the multiplication:
 JV1 + J * Jt * lambda * M- + b = 0                  // then move terms to the right:
 J * Jt * lambda * M- = -JV1 - b                     // then simplify the right
 J * Jt * lambda * M- = -(JV1 + b)                   // then divide such that lambda stays on the left:
-lambda = (-JV1 + b) / (J * M- * Jt)
+lambda = -(JV1 + b) / (J * M- * Jt)
 
 So once we have lambda, we can apply it in the appropriate directions, and, mira, we have implemented the non-penetration constraint! But at the moment this doesn't account for elasticity:
 
@@ -406,14 +406,14 @@ Let's see if it actually improves friction.
 
 OK, but how do we actually solve this?
 If we look at the equation:
-lambda = (-Jv + b)/(J M- Jt), let's look at the terms:
+lambda = -(Jv + b)/(J M- Jt), let's look at the terms:
 
 lambda is a vector; J is a matrix; v is a vector, M- is a matrix, and Jt is also a matrix, how does this make sense?
 
 Well, if we re-arrange the equation, we can also write it as:
-(J M- Jt) * lambda = (-Jv + b)
+(J M- Jt) * lambda = -(Jv + b)
 
-...which can be understood as: given some matrix "A" (in this case: J * M- * Jt), and a vector "b" (in this case: -Jv + b), we're looking for some vector "x", such that A * x = b. So: with what vector x do we have to multiply A, such that it yields b?
+...which can be understood as: given some matrix "A" (in this case: J * M- * Jt), and a vector "b" (in this case: -(Jv + b), we're looking for some vector "x", such that A * x = b. So: with what vector x do we have to multiply A, such that it yields b?
 
 This is fortunate, because there are actually numerical methods to solve this kind of systems of equations.
 
